@@ -1,9 +1,17 @@
-// Autenticación sin dependencias externas (módulo crypto de Node):
-// - Contraseñas cifradas con scrypt + salt.
-// - Token firmado con HMAC-SHA256 (formato similar a un JWT), válido 7 días.
+// Autenticación:
+// - Contraseñas cifradas con scrypt + salt (módulo crypto de Node).
+// - Sesiones con JWT estándar (HS256), válido 7 días.
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 
-const SECRET = process.env.AUTH_SECRET || 'voxready-dev-secret-cambiar-en-produccion';
+// Sin AUTH_SECRET: en producción no arranca; en desarrollo usa un secreto aleatorio por ejecución
+if (!process.env.AUTH_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('Falta AUTH_SECRET en el entorno.');
+}
+if (!process.env.AUTH_SECRET) {
+  console.warn('[Auth] AUTH_SECRET no definido: se usa un secreto temporal (las sesiones se cierran al reiniciar).');
+}
+const SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_DAYS = 7;
 
 // Roles en la base de datos ↔ roles usados por el frontend
@@ -28,24 +36,20 @@ function verifyPassword(password, stored) {
 
 // ------------------------------------------------------------------ Token
 
-const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
-const sign = (data) => crypto.createHmac('sha256', SECRET).update(data).digest('base64url');
+const JWT_OPTIONS = { algorithm: 'HS256', issuer: 'voxready', audience: 'voxready-web' };
 
 function createToken(user) {
-  const payload = { sub: user.id, role: user.role, exp: Date.now() + TOKEN_DAYS * 24 * 60 * 60 * 1000 };
-  const body = b64(payload);
-  return `${body}.${sign(body)}`;
+  return jwt.sign({ role: user.role }, SECRET, { ...JWT_OPTIONS, subject: user.id, expiresIn: `${TOKEN_DAYS}d` });
 }
 
+// Devuelve el payload si el JWT es válido y no ha vencido; si no, null.
 function readToken(token) {
-  if (!token || !token.includes('.')) return null;
-  const [body, signature] = token.split('.');
-  const expected = sign(body);
-  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+  if (!token) return null;
+  try {
+    return jwt.verify(token, SECRET, { algorithms: ['HS256'], issuer: JWT_OPTIONS.issuer, audience: JWT_OPTIONS.audience });
+  } catch {
     return null;
   }
-  const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
-  return payload.exp > Date.now() ? payload : null;
 }
 
 // ------------------------------------------------------------- Formato

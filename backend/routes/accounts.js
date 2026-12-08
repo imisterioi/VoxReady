@@ -39,19 +39,35 @@ module.exports = function registerAccountRoutes(app, prisma) {
 
   // ------------------------------------------------------------ Login
 
+  // Límite de intentos fallidos por IP y correo: 5 en 15 minutos
+  const LOGIN_MAX = 5;
+  const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+  const loginFailures = new Map();
+  const failKey = (req, email) => `${req.ip}|${email}`;
+
   app.post('/api/auth/login', async (req, res) => {
     try {
       const email = (req.body?.email || '').trim().toLowerCase();
       const password = req.body?.password || '';
 
+      const key = failKey(req, email);
+      const entry = loginFailures.get(key);
+      if (entry && Date.now() - entry.first > LOGIN_WINDOW_MS) loginFailures.delete(key);
+      if ((loginFailures.get(key)?.count || 0) >= LOGIN_MAX) {
+        return fail(res, 429, 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
+      }
+
       const user = await prisma.user.findUnique({ where: { email }, include: { tenant: true } });
 
       if (!user || !verifyPassword(password, user.passwordHash)) {
+        const prev = loginFailures.get(key);
+        loginFailures.set(key, { first: prev?.first || Date.now(), count: (prev?.count || 0) + 1 });
         return fail(res, 401, 'Correo o contraseña incorrectos.');
       }
       if (user.status === 'SUSPENDED') return fail(res, 403, 'Esta cuenta está suspendida. Contacta a tu administrador.');
       if (user.tenant?.status === 'SUSPENDED') return fail(res, 403, `La organización ${user.tenant.name} está suspendida.`);
 
+      loginFailures.delete(key);
       const updated = await prisma.user.update({
         where: { id: user.id },
         data: { lastLoginAt: new Date() },

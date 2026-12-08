@@ -15,6 +15,7 @@ const registerAccountRoutes = require('./routes/accounts');
 const registerSessionRoutes = require('./routes/sessions');
 const registerPatternRoutes = require('./routes/patterns');
 const registerThemeRoutes = require('./routes/themes');
+const { requireAuth } = require('./auth');
 
 // Inicializar Express y Prisma
 const app = express();
@@ -27,7 +28,11 @@ const prisma = new PrismaClient({
 });
 
 // Configurar middlewares básicos
-app.use(cors());
+// Solo los orígenes del frontend pueden llamar a la API (CORS_ORIGINS separado por comas)
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) }));
+app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb' }));
 
 // Cuentas (login, organizaciones, usuarios) y resultados de sesiones
@@ -46,7 +51,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Endpoint para comprobar la conexión con PostgreSQL mediante Prisma
-app.get('/api/db-test', async (req, res) => {
+app.get('/api/db-test', requireAuth(prisma, ['system']), async (req, res) => {
   try {
     const result = await prisma.$queryRaw`SELECT NOW() AS fecha`;
 
@@ -69,9 +74,10 @@ app.get('/api/db-test', async (req, res) => {
 // Definir el puerto y encender el servidor
 const PORT = process.env.PORT || 3000;
 
-app.get('/api/scenarios/my', async (req, res) => {
+app.get('/api/scenarios/my', requireAuth(prisma), async (req, res) => {
   try {
-    const email = req.query.email;
+    // Solo los escenarios del usuario con sesión iniciada (se ignora el correo de la URL)
+    const email = req.user.email;
 
     if (!email) {
       return res.status(400).json({
@@ -357,7 +363,7 @@ app.post('/api/sessions/:id/video', async (req, res) => {
 });
 
 // Crear y publicar un nuevo patrón maestro
-app.post('/api/master-pattern', async (req, res) => {
+app.post('/api/master-pattern', requireAuth(prisma, ['master', 'system']), async (req, res) => {
   try {
     const {
       email,
@@ -496,7 +502,7 @@ app.post('/api/master-pattern', async (req, res) => {
 
 // Entrevistador IA: devuelve la siguiente pregunta según el escenario y la conversación
 // Body: { themeId?: string, history?: [{ role: 'interviewer' | 'vocero', text: string }] }
-app.post('/api/interviewer/next-question', async (req, res) => {
+app.post('/api/interviewer/next-question', requireAuth(prisma), async (req, res) => {
   try {
     const { themeId, history = [] } = req.body || {};
 
