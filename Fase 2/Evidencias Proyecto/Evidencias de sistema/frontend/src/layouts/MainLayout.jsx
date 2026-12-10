@@ -11,6 +11,7 @@ import { roleIndex, homeFor, ROLE_HOME } from '../data/mockData';
 import useTheme from '../hooks/useTheme';
 import Logo from '../components/Logo';
 import Icon from '../components/Icon';
+import LanguageSwitch from '../components/LanguageSwitch';
 import { Avatar, Button, cx } from '../components/ui';
 import { API_URL, apiFetch, clearSession, getCurrentUser, getToken, saveSession } from '../lib/api';
 import { displayEmail } from '../lib/displayEmail';
@@ -270,7 +271,7 @@ export default function MainLayout() {
   );
   if (area && area[0] !== user.role) return <Navigate to={homeFor(user.role)} replace />;
 
-  const links = [...(d.nav[user.role] || []), d.nav.lab];
+  const links = d.nav[user.role] || [];
   const inPracticeFlow = ['/vocero/preparar', '/vocero/sesion', '/vocero/analizando', '/vocero/informe'].some((p) =>
     location.pathname.startsWith(p),
   );
@@ -328,34 +329,21 @@ export default function MainLayout() {
             {/* Idioma de la interfaz: preferencia individual del usuario.
                 Durante una práctica queda BLOQUEADO (lo fija el idioma de la sesión) y el cambio se
                 rechaza también en el proveedor, no solo aquí. */}
-            <div className="relative flex items-center">
-              <select
-                value={lang}
-                onChange={(e) => {
-                  setLanguage(e.target.value)
-                    .then((result) => {
-                      if (result?.blocked) toast.error(d.mainLayout.languageLockedToast);
-                    })
-                    .catch(() => {});
-                }}
-                disabled={languageLocked}
-                title={languageLocked ? d.mainLayout.languageLockedHint : labels[lang]}
-                aria-label={languageLocked ? d.mainLayout.languageLocked : 'Idioma / Language'}
-                className={cx(
-                  'h-9 rounded-lg border border-line bg-surface px-2 text-xs text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent/40',
-                  languageLocked && 'pr-7 opacity-70 cursor-not-allowed hover:text-muted',
-                )}
-              >
-                {languages.map((code) => (
-                  <option key={code} value={code}>
-                    {code.toUpperCase()}
-                  </option>
-                ))}
-              </select>
-              {languageLocked && (
-                <Icon name="lock" size={12} className="absolute right-2 text-muted pointer-events-none" />
-              )}
-            </div>
+            <LanguageSwitch
+              value={lang}
+              options={languages}
+              labels={labels}
+              disabled={languageLocked}
+              title={languageLocked ? d.mainLayout.languageLockedHint : labels[lang]}
+              ariaLabel={languageLocked ? d.mainLayout.languageLocked : 'Idioma / Language'}
+              onChange={(code) => {
+                setLanguage(code)
+                  .then((result) => {
+                    if (result?.blocked) toast.error(d.mainLayout.languageLockedToast);
+                  })
+                  .catch(() => {});
+              }}
+            />
 
             {/* Campanita: avisos de revisiones humanas PUBLICADAS (solo para el vocero) */}
             {user.role === 'user' && (

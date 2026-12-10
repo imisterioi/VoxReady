@@ -50,7 +50,10 @@ const prisma = new PrismaClient({
 });
 
 // Configurar middlewares básicos
-app.use(cors());
+// Solo los orígenes del frontend pueden llamar a la API (CORS_ORIGINS separado por comas)
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) }));
 app.use(express.json({ limit: '2mb' }));
 
 // Cuentas (login, organizaciones, usuarios) y resultados de sesiones
@@ -96,7 +99,7 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Endpoint para comprobar la conexión con PostgreSQL mediante Prisma
-app.get('/api/db-test', async (req, res) => {
+app.get('/api/db-test', requireAuth(prisma, ['system']), async (req, res) => {
   try {
     const result = await prisma.$queryRaw`SELECT NOW() AS fecha`;
 

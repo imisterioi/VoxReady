@@ -77,7 +77,9 @@ export const apiGet = (path) => apiFetch(path);
 export async function checkEndpoint(path) {
   const start = performance.now();
   try {
-    const res = await fetch(`${API_URL}${path}`);
+    // Envía la sesión si existe (algunas comprobaciones, como /api/db-test, la exigen)
+    const token = getToken();
+    const res = await fetch(`${API_URL}${path}`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
     const body = await res.json().catch(() => null);
     return { state: res.ok ? 'ok' : 'error', status: res.status, ms: Math.round(performance.now() - start), body };
   } catch (err) {

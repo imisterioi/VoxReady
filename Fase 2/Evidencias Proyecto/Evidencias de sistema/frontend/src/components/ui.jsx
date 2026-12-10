@@ -100,19 +100,29 @@ export function Stat({ label, value, hint, trend, icon }) {
 
 /* ---------------------------------------------------------------- Badge */
 
+// Etiquetas de estado: rectángulo sobrio con una marca de color a la izquierda,
+// como una pestaña de archivador. El color queda en la marca y el texto se mantiene legible.
 const BADGE_TONES = {
-  neutral: 'bg-subtle text-muted',
-  accent: 'bg-accent-soft text-accent-fg',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
-  outline: 'border border-line text-muted',
-  brand: 'bg-brand/10 text-brand',
+  neutral: { mark: 'bg-faint', text: 'text-muted' },
+  accent: { mark: 'bg-accent', text: 'text-ink' },
+  success: { mark: 'bg-success', text: 'text-ink' },
+  warning: { mark: 'bg-warning', text: 'text-ink' },
+  danger: { mark: 'bg-danger', text: 'text-danger' },
+  outline: { mark: 'bg-line-strong', text: 'text-muted' },
+  brand: { mark: 'bg-brand', text: 'text-ink' },
 };
 
 export function Badge({ tone = 'neutral', icon, className, children }) {
+  const t = BADGE_TONES[tone] || BADGE_TONES.neutral;
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 h-6 text-xs font-medium', BADGE_TONES[tone], className)}>
+    <span
+      className={cx(
+        'relative inline-flex h-6 items-center gap-1.5 overflow-hidden rounded-[5px] border border-line bg-surface pl-3 pr-2 text-xs font-medium',
+        t.text,
+        className,
+      )}
+    >
+      <span aria-hidden="true" className={cx('absolute inset-y-0 left-0 w-[3px]', t.mark)} />
       {icon && <Icon name={icon} size={12} strokeWidth={2} />}
       {children}
     </span>
