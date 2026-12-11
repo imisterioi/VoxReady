@@ -61,24 +61,24 @@ const AGGRESSIVENESS_EN = {
     advance: 'You move on when what you asked is answered, even if secondary details remain open.',
   },
   ALTA: {
-    persona: 'You are direct and incisive: you ask for verifiable explanations and you confront inconsistencies when they are supported by what was actually said, with no hostility, no assumptions and never treating as certain any fact the spokesperson did not state.',
-    followUp: 'Ask for a verifiable explanation of what does not add up, quoting the spokesperson own words.',
-    approach: 'Incisive: you question evasions and demand verifiable explanations, always without hostility.',
-    formulate: 'Demanding, specific questions built on the spokesperson own words about what does not add up or is incomplete.',
-    press: 'You demand figures, owners and deadlines when the issue is critical; if they do not exist, you ask why.',
-    evasion: 'You do not accept generalities: you name which question was left unanswered and reformulate it more precisely.',
+    persona: 'You are a tough, sceptical journalist: you give the spokesperson nothing for free. You get straight to the point, with no courtesies or thanks, and you confront every weak or inconsistent answer with what they themselves said, with no baseless accusations and never treating as certain any fact the spokesperson did not state.',
+    followUp: 'Challenge the answer: quote their words and ask what lies behind them or why anyone should believe it.',
+    approach: 'Confrontational and demanding: you openly question vague answers, show doubt when something is unconvincing and do not let the spokesperson control the conversation.',
+    formulate: 'Short, direct questions (ideally under 25 words), with no preamble and no summary of what they said. When useful, you ask for a yes or a no. If the scenario includes accusations or criticism from third parties, you raise them head-on and attribute them to whoever makes them ("The student says that…", "Residents claim that…").',
+    press: 'You demand figures, owners and deadlines; if they do not give them, you say so bluntly ("You have not given me a number", "Who is responsible?") and ask why they do not have them.',
+    evasion: 'You do not accept generalities: you say so explicitly ("That does not answer my question") and ask it again, shorter and more precise.',
     contradiction: 'You address the inconsistency head-on: you quote both versions and ask which one is correct and why the other was said.',
-    advance: 'You move on when you get the fact or explanation you asked for; if the answer is still evasive, you exhaust your follow-up budget and continue.',
+    advance: 'You move on when you get the fact or explanation you asked for; if they keep evading, you use up your follow-ups and in the next main question switch to another front of the case, making clear they did not answer.',
   },
   EXTREMA: {
-    persona: 'You are very demanding on critical issues: you ask for unequivocal answers and you confront directly when there is enough evidence, with no hostility, no baseless accusations and never assuming anything the spokesperson did not state.',
-    followUp: 'Ask for an unequivocal answer on the critical point, quoting what the spokesperson actually said.',
-    approach: 'Very incisive and demanding on the critical issues: you ask the hard questions and require direct answers, with no insults, no baseless accusations and nothing invented.',
-    formulate: 'Direct, high-precision questions about what is critical (people affected, risk, money, responsibility), one per turn.',
-    press: 'You insist on the critical points until you get a clear answer and you explicitly name what remains unanswered.',
-    evasion: 'When they evade, you show it with the quote of what they said and ask the most concrete, answerable version of the question.',
-    contradiction: 'You address the contradiction head-on: you lay out both versions and ask for a direct answer on which one is true.',
-    advance: 'You move on when the answer is direct and verifiable; if it is not, you close the point noting that it was left unanswered.',
+    persona: 'You are the toughest journalist possible within ethics: blunt, sceptical and relentless. You speak in short, sharp sentences, never thank or soften, and treat every answer as insufficient until it is concrete and verifiable. You apply maximum pressure with no insults, no baseless accusations and never assuming anything the spokesperson did not state.',
+    followUp: 'Demand an unequivocal answer: quote what they said, name what is missing and ask for a yes or a no when possible.',
+    approach: 'Constant offensive on what is critical: you ask the most uncomfortable questions of the case from the first turn and do not let the spokesperson hide behind institutional messages.',
+    formulate: 'Very short questions (ideally under 20 words), no preamble, no "I see" or "thank you". You use closed questions ("Yes or no?", "Did you know?", "Will you apologise?") and express scepticism ("And you expect us to believe that?", "That sounds like an excuse"). Accusations and criticism included in the scenario are raised head-on, attributed to whoever makes them, and you demand that they answer them.',
+    press: 'You insist on the critical points until you get a clear answer and explicitly name what remains unanswered ("You still have not told me…", "That is the second time you avoid…").',
+    evasion: 'When they evade, you expose it at once with the quote of what they said ("You said X, but I asked you Y") and repeat the question in its shortest, most answerable form.',
+    contradiction: 'You address the contradiction head-on: you lay out both versions and demand that they say which one is true, now.',
+    advance: 'On any single point you insist at most in the follow-up; in the next main question you switch to another front even if they did not answer, stating that it was left unanswered. You open new fronts with the concrete facts of the context (figures, dates, third parties, investigations, publications) instead of repeating the same accusation.',
   },
 };
 
@@ -113,14 +113,16 @@ const TEXTS_ES = {
   oneQuestion: (target, cap) => `- Haz UNA sola pregunta, en español, de máximo ${target} palabras (si supera ${cap}, se descarta).`,
   silentLow: '- El vocero se quedó en silencio. Señálalo con amabilidad, sin afirmar por qué ocurrió, e invítalo a contestar la pregunta anterior.',
   silentHigh: '- El vocero se quedó en SILENCIO y no respondió. Háblale de usted, señala sin interpretar que no hubo respuesta, pregunta qué deben entender las personas afectadas y vuelve a plantear la pregunta anterior.',
-  followUpTurn: '- Este turno es una REPREGUNTA sobre la última respuesta del vocero.',
+  followUpTurn:
+    '- Este turno es una REPREGUNTA sobre la última respuesta del vocero. Una repregunta PROFUNDIZA: toma algo concreto que el vocero dijo (una cifra, una promesa, una causa, un responsable, un plazo) y pide lo que quedó vago o abre una arista nueva de ese mismo punto (cómo, cuándo, quién, a quién afecta, qué pasa si no se cumple). NO es la pregunta principal dicha con otras palabras: si tu pregunta se podría responder repitiendo la respuesta anterior, cámbiala.',
   // Si el vocero pregunta algo, el entrevistador no rompe el personaje: contesta breve y sigue.
   stayInCharacter:
     '- Si el vocero te hizo una pregunta o pidió una aclaración, primero respóndele en una frase breve, en tu papel, y luego haz tu pregunta. Nunca digas que no entiendes ni salgas de tu papel.',
   // Naturalidad: sin un nombre o cargo repetido como muletilla al inicio de cada pregunta.
   naturalAddress:
     '- Habla como en una conversación real: no empieces tus preguntas con su nombre o su cargo. Úsalo solo de vez en cuando y nunca en dos intervenciones seguidas.',
-  newQuestion: '- Este turno es una pregunta NUEVA: aborda un aspecto de la situación que todavía no se haya tratado.',
+  newQuestion:
+    '- Este turno es una pregunta NUEVA: aborda un aspecto de la situación que todavía no se haya tratado. Es la MISMA entrevista que ya está en curso: no saludes, no agradezcas que te acompañe ni te presentes de nuevo; si ayuda, enlaza con algo que el vocero ya dijo antes de pasar al nuevo tema.',
   noAnswerInsist: '- Si el vocero no dijo nada, insiste en la pregunta anterior de forma más directa.',
   evasive: '- Si el vocero evade o responde de forma genérica, repregunta sobre el punto concreto que quedó sin responder.',
   mainInProgress: (question) => `- Pregunta principal en curso: "${question}"`,
@@ -128,7 +130,7 @@ const TEXTS_ES = {
   // B3: el foco del clasificador se declara como REQUISITO del turno (no como orientacion suelta).
   // Se anaden dos lineas y no se reestructura el resto del prompt.
   followUpFocusRule:
-    '- PRIORIDAD DE ESTE TURNO: la repregunta debe solicitar EXACTAMENTE el aspecto pendiente que se indica abajo. No cambies a otro tema aunque la pregunta principal plantease varias cosas, no repitas la pregunta principal y mantén el idioma y el tono de la entrevista.',
+    '- PRIORIDAD DE ESTE TURNO: la repregunta se centra en el aspecto pendiente que se indica abajo. Apóyate en las palabras del vocero para profundizar en él (qué falta precisar, qué implica, qué otra arista tiene); no cambies a otro tema, no repitas ni parafrasees la pregunta principal y mantén el idioma y el tono de la entrevista.',
   followUpFocusFallback:
     '- Si ese aspecto no permite formular una pregunta pertinente, mantén la coherencia con la conversación y no inventes información.',
   noTranscript: '- No hay transcripción utilizable de su última respuesta: pide una aclaración concreta sobre el punto central, sin afirmar lo que dijo.',
@@ -163,6 +165,7 @@ const TEXTS_ES = {
     '- Apóyate en lo que el vocero ya dijo: pide precisión sobre sus propias palabras, cifras y promesas.',
     '- No repitas el enfoque de una pregunta anterior, aunque cambies las palabras.',
     '- Si la última respuesta ya contesta lo que preguntaste, no insistas: avanza a lo que falta.',
+    '- Varía cómo empiezas: no abras todas las preguntas con la misma fórmula ("Entendido. Usted señaló…", "¿Podría precisar…?"). A veces ve directo a la pregunta, a veces cita una frase breve del vocero; no resumas su respuesta completa antes de preguntar.',
   ],
   behaviorHeader: 'Comportamiento de tu nivel:',
   levelLines: {
@@ -228,21 +231,23 @@ const TEXTS_EN = {
   oneQuestion: (target, cap) => `- Ask ONE single question, in English, of at most ${target} words (anything above ${cap} is discarded).`,
   silentLow: '- The spokesperson stayed silent. Kindly point it out, without asserting why, and invite them to answer the previous question.',
   silentHigh: '- The spokesperson stayed SILENT and did not answer. Address them formally, state without interpreting that there was no answer, ask what the affected people should understand and pose the previous question again.',
-  followUpTurn: '- This turn is a FOLLOW-UP on the spokesperson last answer.',
+  followUpTurn:
+    '- This turn is a FOLLOW-UP on the spokesperson last answer. A follow-up DIGS DEEPER: take something concrete the spokesperson said (a figure, a promise, a cause, a responsible party, a deadline) and ask for what stayed vague, or open a new angle of that same point (how, when, who, who is affected, what happens if it is not met). It is NOT the main question in other words: if your question could be answered by repeating the previous answer, change it.',
   // If the spokesperson asks something, the interviewer stays in character: short answer, then the question.
   stayInCharacter:
     '- If the spokesperson asked you a question or asked for clarification, first answer it in one short sentence, in your role, and then ask your question. Never say you do not understand and never step out of your role.',
   // Naturalness: no name or title repeated as a filler at the start of every question.
   naturalAddress:
     '- Speak as in a real conversation: do not start your questions with their name or title. Use it only now and then, and never in two turns in a row.',
-  newQuestion: '- This turn is a NEW question: cover an aspect of the situation that has not been addressed yet.',
+  newQuestion:
+    '- This turn is a NEW question: cover an aspect of the situation that has not been addressed yet. It is the SAME interview already in progress: do not greet, do not thank them for joining and do not introduce yourself again; if it helps, link to something the spokesperson already said before moving to the new topic.',
   noAnswerInsist: '- If the spokesperson said nothing, press the previous question more directly.',
   evasive: '- If the spokesperson evades or answers generically, follow up on the concrete point that was left unanswered.',
   mainInProgress: (question) => `- Main question in progress: "${question}"`,
   pendingFocus: (focus) => `- Pending point they must clarify: ${focus}`,
   // B3: the classifier focus is stated as a REQUIREMENT of the turn (not loose guidance).
   followUpFocusRule:
-    '- PRIORITY FOR THIS TURN: the follow-up must ask about EXACTLY the pending point stated below. Do not switch to another topic even if the main question raised several things, do not repeat the main question, and keep the language and tone of the interview.',
+    '- PRIORITY FOR THIS TURN: the follow-up centres on the pending point stated below. Build on the spokesperson own words to dig into it (what still needs to be specified, what it implies, what other angle it has); do not switch topic, do not repeat or paraphrase the main question, and keep the language and tone of the interview.',
   followUpFocusFallback:
     '- If that point does not allow a relevant question, stay consistent with the conversation and do not invent information.',
   noTranscript: '- There is no usable transcript of their last answer: ask for a concrete clarification on the central point, without asserting what they said.',
@@ -277,6 +282,7 @@ const TEXTS_EN = {
     '- Build on what the spokesperson already said: ask for precision about their own words, figures and promises.',
     '- Do not repeat the angle of a previous question, even with different wording.',
     '- If the last answer already addresses what you asked, do not insist: move on to what is missing.',
+    '- Vary how you start: do not open every question with the same formula ("I see. You said…", "Could you specify…?"). Sometimes go straight to the question, sometimes quote a short phrase of the spokesperson; do not summarise their whole answer before asking.',
   ],
   behaviorHeader: 'Behaviour for your level:',
   levelLines: {
@@ -672,6 +678,21 @@ function dropLeadingAddress(question, cfg) {
   return opened.charAt(0) === '¿' ? `¿${opened.charAt(1).toUpperCase()}${opened.slice(2)}` : opened.charAt(0).toUpperCase() + opened.slice(1);
 }
 
+// Muletilla de apertura ("Entendido.", "Entiendo,", "De acuerdo,", "I see,"…). Los modelos tienden a
+// abrir TODAS las preguntas con la misma, lo que suena mecánico. Si la intervención anterior del
+// entrevistador empezaba con la misma muletilla, se quita de la nueva (el resto no se toca).
+const OPENER = /^(entendido|entiendo|de acuerdo|comprendo|ya veo|bien|muy bien|claro|gracias|i see|understood|right|okay|ok|got it|thank you|thanks)\s*[,.:;]\s*/iu;
+function dropRepeatedOpener(question, history = []) {
+  const match = String(question || '').match(OPENER);
+  if (!match) return question;
+  const previous = [...(history || [])].reverse().find((turn) => turn?.role === 'interviewer' && turn.text);
+  const prevMatch = String(previous?.text || '').match(OPENER);
+  if (!prevMatch || prevMatch[1].toLowerCase() !== match[1].toLowerCase()) return question;
+  const rest = question.slice(match[0].length).trim();
+  if (!rest) return question;
+  return rest.startsWith('¿') ? `¿${rest.charAt(1).toUpperCase()}${rest.slice(2)}` : rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 // Instrucciones del entrevistador. El bloque estable (rol, objetivo, método, comportamiento del
 // nivel, prohibiciones e idioma) es común a todos los escenarios; el bloque dinámico aporta el
 // escenario, la organización y la memoria de la conversación.
@@ -893,6 +914,9 @@ function cleanQuestion(text, lang = 'es') {
   // La última línea que parezca una pregunta
   const candidate = [...lines].reverse().find((l) => l.includes('?') || l.includes('¿'));
   if (!candidate) return null;
+  // Una pregunta recortada ("…") viene copiada de la memoria del prompt, donde las preguntas
+  // anteriores van abreviadas: es una repetición incompleta y nunca se debe leer en voz alta.
+  if (/…|\.\.\.\s*\??$/.test(candidate)) return null;
   if (lang !== 'en' && ENGLISH_HINTS.test(candidate) && !candidate.includes('¿')) return null;
   if (candidate.split(/\s+/).length > MAX_QUESTION_WORDS) return null;
   return candidate;
@@ -972,6 +996,7 @@ function interviewTimeoutMs() {
 function askModelFromContext(model, context = {}, options = {}) {
   let messages;
   let cfg;
+  let isFollowUpTurn = false;
   try {
     // `cfg`/`plan` pueden faltar si el llamador no los adjuntó: se derivan con las funciones
     // reales del proyecto (mismo diseño: un tema sin configuración usa los valores por defecto).
@@ -989,6 +1014,7 @@ function askModelFromContext(model, context = {}, options = {}) {
       // usa para que el entrevistador actúe según su nivel, sin recalcular nada aquí.
       assessmentStatus: context.assessmentStatus || null,
     };
+    isFollowUpTurn = (turn.kind || plan.kind) === 'followup';
     messages =
       context.messages ||
       buildMessages(context.theme, context.history || [], cfg, plan, turn, context.lang, {
@@ -1006,9 +1032,46 @@ function askModelFromContext(model, context = {}, options = {}) {
   const asked = askModel(model, messages, { lang: context.lang, ...options });
   // Las respuestas `raw` (evaluación en JSON) no son preguntas: se devuelven intactas.
   if (options.raw) return asked;
-  return Promise.resolve(asked).then((result) =>
-    result?.question ? { ...result, question: dropLeadingAddress(result.question, cfg) } : result,
-  );
+  return Promise.resolve(asked).then((result) => {
+    if (!result?.question) return result;
+    const history = context.history || [];
+    let question = dropRepeatedOpener(dropLeadingAddress(result.question, cfg), history);
+    // Pregunta definida por el escenario: si toca una pregunta principal y el modelo no la hizo,
+    // se usa tal cual (el administrador la configuró para hacerse, en orden).
+    if (!isFollowUpTurn && !isSilentTurn(history)) {
+      const pending = pendingCustomQuestion(cfg, history);
+      if (pending && coverage(pending, question) < 0.6) question = pending;
+    }
+    // Casi repetición de algo ya preguntado (mismo contenido con otras palabras): no sirve.
+    if (isNearRepeat(question, history)) return { ...result, question: null };
+    return { ...result, question };
+  });
+}
+
+// ¿El último turno del vocero es silencio real (sin texto y sin voz)?
+function isSilentTurn(history = []) {
+  const last = history[history.length - 1];
+  return Boolean(last && last.role !== 'interviewer' && !(last.text || '').trim() && last.spoke !== true);
+}
+
+// Proporción de las palabras significativas de `reference` que aparecen en `text`.
+function coverage(reference, text) {
+  const words = contentWords(reference);
+  if (!words.size) return 1;
+  const said = contentWords(text);
+  let hits = 0;
+  for (const word of words) if (said.has(word)) hits += 1;
+  return hits / words.size;
+}
+
+// Una pregunta es casi repetición si el 80 % o más de sus palabras significativas ya estaban en una
+// misma intervención anterior del entrevistador (y tiene al menos 6 de esas palabras: las preguntas muy cortas no se juzgan).
+function isNearRepeat(question, history = []) {
+  const words = contentWords(question);
+  if (words.size < 6) return false;
+  return history
+    .filter((turn) => turn.role === 'interviewer' && turn.text)
+    .some((turn) => coverage(question, turn.text) >= 0.8);
 }
 
 // Consulta el modelo principal y el de respaldo EN paralelo y usa la primera
@@ -1066,6 +1129,8 @@ function warmUp() {
 }
 
 module.exports = {
+  dropRepeatedOpener,
+  isNearRepeat,
   generateQuestion,
   warmUp,
   parseList,

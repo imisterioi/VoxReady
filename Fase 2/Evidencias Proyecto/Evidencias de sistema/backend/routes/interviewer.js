@@ -622,6 +622,10 @@ module.exports = function registerInterviewerRoutes(app, prisma, deps = {}) {
           theme: session.theme,
           history,
           cfg: normalizeInterviewConfig(session.theme.interviewConfig),
+          // Idioma de la práctica: las reservas (incluida la PRIMERA pregunta) se generan en el
+          // mismo idioma que el resto de la entrevista. Sin esto salían en español por defecto.
+          lang: sessionLanguage(session, req.user, req.user.tenant),
+          tenant: req.user?.tenant ? { name: req.user.tenant.name, sector: req.user.tenant.sector } : null,
           // Estado por turno del clasificador: las reservas se generan sabiendo qué temas ya se
           // preguntaron y cuáles ya quedaron respondidos.
           resolutions: entry.session.snapshot().resolutions,

@@ -128,7 +128,7 @@ function createInterviewSession({
 
   const usable = (question) => typeof question === 'string' && question.trim().length > 0;
 
-  function handleResult({ model, kind, result, startedAt, requestId, dispatchTurn }) {
+  function handleResult({ model, kind, result, startedAt, requestId, dispatchTurn, dispatchAnswers }) {
     if (state.disposed) return;
     const question = typeof result === 'string' ? result : result?.question;
     if (!usable(question)) return;
@@ -146,8 +146,11 @@ function createInterviewSession({
         notePool('reserva_descartada', { reason: 'duplicada_en_pool', model, requestId });
         return;
       }
-      state.reserved.push({ question, kind, model, requestId, forMain: state.mainsAsked + 1, historyLen: state.answers.length });
-      notePool('reserva_aceptada', { model, requestId, forMain: state.mainsAsked + 1, historyLen: state.answers.length });
+      // `historyLen` = respuestas que el modelo CONOCÍA al generar la pregunta (las del despacho), no
+      // las que hay cuando llega: una respuesta tardía no debe pasar por actualizada.
+      const historyLen = Number.isFinite(dispatchAnswers) ? dispatchAnswers : state.answers.length;
+      state.reserved.push({ question, kind, model, requestId, forMain: state.mainsAsked + 1, historyLen });
+      notePool('reserva_aceptada', { model, requestId, forMain: state.mainsAsked + 1, historyLen });
       logger({ event: 'reserved', requestId, model, ms: now() - startedAt, turn: state.turn });
       return;
     }
@@ -191,11 +194,12 @@ function createInterviewSession({
     // lanzar la generacion, y no en el de la llegada: una respuesta tardia sigue perteneciendo a
     // este turno aunque cuando llegue `state.turn` ya haya avanzado.
     const dispatchTurn = Number.isFinite(context?.turn) ? context.turn : state.turn;
+    const dispatchAnswers = state.answers.length;
     for (const model of liveModels()) {
       state.pending.set(`${requestId}#${model}`, { model, kind });
       Promise.resolve()
         .then(() => askModel(model, context))
-        .then((result) => handleResult({ model, kind, result, startedAt, requestId, dispatchTurn }))
+        .then((result) => handleResult({ model, kind, result, startedAt, requestId, dispatchTurn, dispatchAnswers }))
         .catch((error) => handleError({ model, error, requestId }))
         .finally(() => state.pending.delete(`${requestId}#${model}`));
     }
@@ -225,6 +229,14 @@ function createInterviewSession({
       if (typeof item.forMain === 'number' && item.forMain < state.mainsAsked) {
         notePool('reserva_descartada', { reason: 'principal_ya_entregada', model: item.model || null, forMain: item.forMain });
         continue; // obsoleta
+      }
+      // Historial desactualizado: una reserva generada ANTES de las últimas respuestas no conoce la
+      // conversación (p. ej. las del precalentamiento, hechas con la entrevista vacía) y suena como
+      // el inicio de otra entrevista ("gracias por acompañarnos"). Solo vale si se generó con el
+      // historial actual.
+      if (typeof item.historyLen === 'number' && item.historyLen < state.answers.length) {
+        notePool('reserva_descartada', { reason: 'historial_desactualizado', model: item.model || null, historyLen: item.historyLen });
+        continue;
       }
       // Obsoleta por respuesta: la reserva pide un tema ya respondido (solo con estado suficiente).
       if (reserveIsObsolete && reserveIsObsolete(item, stateForCheck)) {

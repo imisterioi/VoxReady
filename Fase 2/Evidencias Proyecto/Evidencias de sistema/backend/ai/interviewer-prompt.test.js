@@ -406,20 +406,29 @@ const reserveSession = ({ queue, withPredicate }) =>
     ...(withPredicate ? { isObsolete: (item, sessionState) => isReservedQuestionStale(item, sessionState) } : {}),
   });
 
-// Deja la reserva cargada y el turno 1 ya respondido de forma suficiente.
+const TURN1 = [
+  { role: 'interviewer', text: '¿A cuántos clientes afectó el corte?' },
+  { role: 'vocero', text: 'A 4.200 clientes.' },
+];
+
+// Deja el turno 1 ya respondido de forma suficiente y una reserva generada CON ese historial
+// (una reserva anterior a la respuesta se descarta por historial desactualizado: ver test 21b).
 async function withAnsweredTurn1(session) {
-  await session.prewarm({ context: RESERVE_CTX, rounds: 1, waitPerRoundMs: 500 });
-  assert.equal(session.snapshot().reserved.length, 1, 'la reserva previa queda cargada');
-  session.seed({
-    history: [
-      { role: 'interviewer', text: '¿A cuántos clientes afectó el corte?' },
-      { role: 'vocero', text: 'A 4.200 clientes.' },
-    ],
-    kindFor: () => 'main',
-  });
+  session.seed({ history: TURN1, kindFor: () => 'main' });
   session.recordResolution({ status: 'sufficient' });
+  await session.prewarm({ context: { ...RESERVE_CTX, history: TURN1 }, rounds: 1, waitPerRoundMs: 500 });
+  assert.equal(session.snapshot().reserved.length, 1, 'la reserva queda cargada');
   return session;
 }
+
+test('21b) una reserva generada antes de la última respuesta no se usa: suena a otra entrevista', async () => {
+  const session = reserveSession({ queue: ['Gracias por acompañarnos. ¿Qué ocurrió?', '¿Qué medidas adoptaron?'], withPredicate: false });
+  await session.prewarm({ context: RESERVE_CTX, rounds: 1, waitPerRoundMs: 500 });
+  assert.equal(session.snapshot().reserved.length, 1, 'la reserva del precalentamiento queda cargada');
+  session.seed({ history: TURN1, kindFor: () => 'main' });
+  const next = await session.next({ context: { ...RESERVE_CTX, history: TURN1 }, timeoutMs: 500 });
+  assert.equal(next.question, '¿Qué medidas adoptaron?', 'se genera una pregunta con la conversación actual');
+});
 
 test('21) T9: la reserva obsoleta por respuesta se descarta y la profundización legítima se conserva', async () => {
   // (a) La reserva pide lo que el vocero ya respondió: se descarta y se genera otra.
@@ -489,3 +498,49 @@ test('22) T10: ALTA y EXTREMA exigen sin suponer mala fe (español e inglés)', 
 
 
 
+
+test('22) muletilla repetida: se quita si la intervención anterior abría igual', () => {
+  const { dropRepeatedOpener, cleanQuestion } = require('./interviewer');
+  const history = [{ role: 'interviewer', text: 'Entendido. ¿Qué ocurrió?' }, { role: 'vocero', text: 'Hubo un corte.' }];
+  assert.equal(dropRepeatedOpener('Entendido. ¿podría precisar el plazo?', history), '¿Podría precisar el plazo?');
+  assert.equal(dropRepeatedOpener('De acuerdo, ¿qué plazo tienen?', history), 'De acuerdo, ¿qué plazo tienen?', 'otra muletilla se conserva');
+  assert.equal(dropRepeatedOpener('Entendido. ¿Qué plazo?', []), 'Entendido. ¿Qué plazo?', 'sin historial no se toca');
+  assert.equal(dropRepeatedOpener('I see, when will it be fixed?', [{ role: 'interviewer', text: 'I see. Who was affected?' }]), 'When will it be fixed?');
+  // Una pregunta recortada (copiada de la memoria abreviada) se descarta.
+  assert.equal(cleanQuestion('Entendido. ¿Podría precisar si los márgenes se refieren a márgenes operacionales, netos o…'), null);
+  assert.equal(cleanQuestion('¿Qué medidas tomarán...?'), null);
+  assert.equal(cleanQuestion('¿Qué medidas tomarán?'), '¿Qué medidas tomarán?');
+});
+
+test('21c) una reserva pedida antes de la respuesta pero llegada después tampoco se usa', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const queue = ['Gracias por acompañarnos. ¿Qué ocurrió?', '¿Qué medidas adoptaron?'];
+  let calls = 0;
+  const session = createInterviewSession({
+    sessionId: 'tardia',
+    models: ['modelo'],
+    askModel: async () => {
+      calls += 1;
+      if (calls === 1) await gate; // la primera reserva llega TARDE
+      return { question: queue.shift() || '¿Pregunta de respaldo?' };
+    },
+    reserveTarget: 1,
+    sleep: () => new Promise((resolve) => setTimeout(resolve, 0)),
+  });
+  const warming = session.prewarm({ context: RESERVE_CTX, rounds: 1, waitPerRoundMs: 20 });
+  await warming;
+  session.seed({ history: TURN1, kindFor: () => 'main' });
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(session.snapshot().reserved[0]?.historyLen, 0, 'se marca con las respuestas conocidas al pedirla');
+  const next = await session.next({ context: { ...RESERVE_CTX, history: TURN1 }, timeoutMs: 500 });
+  assert.equal(next.question, '¿Qué medidas adoptaron?');
+});
+
+test('23) casi repetición: se rechaza la misma pregunta con otras palabras, no una distinta', () => {
+  const { isNearRepeat } = require('./interviewer');
+  const history = [{ role: 'interviewer', text: 'Gracias por recibirme. Usted mencionó que el alumno está hospitalizado y estable. ¿Podría precisar si la familia ya recibió información completa sobre el estado de salud del estudiante?' }];
+  assert.equal(isNearRepeat('Usted mencionó que el alumno está hospitalizado y estable. ¿Podría precisar si la familia ya recibió información completa sobre el estado de salud?', history), true);
+  assert.equal(isNearRepeat('¿En qué plazo estará operativa la nueva camilla del subterráneo?', history), false);
+});

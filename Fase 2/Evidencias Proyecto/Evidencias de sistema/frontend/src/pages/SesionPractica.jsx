@@ -49,7 +49,7 @@ export default function SesionPractica() {
   const tb = d.L.u4b;
   const navigate = useNavigate();
   const [scenario] = useState(getSelectedScenario);
-  const { voice } = useInterviewerVoice();
+  const { voice } = useInterviewerVoice(lang);
 
   // Referencias de medios y medición
   const videoRef = useRef(null);
@@ -85,6 +85,8 @@ export default function SesionPractica() {
   const poseFailedRef = useRef(false);
   const recordingStartedRef = useRef(false);
   const voiceRef = useRef(voice);
+  const langRef = useRef(lang);
+  langRef.current = lang;
   // Controlador de lectura: un único resultado por intento y temporizador gestionado.
   const speechRef = useRef(null);
   if (!speechRef.current) speechRef.current = createSpeechController({ speak });
@@ -370,6 +372,7 @@ export default function SesionPractica() {
     setError('');
     // Un solo controlador por turno: cancela el temporizador y los callbacks del anterior.
     speechRef.current?.play(text, voiceRef.current, {
+      lang: langRef.current,
       fallbackMs: fallbackDelayFor(text),
       onEnd: () => {
         if (phaseRef.current === 'speaking') startListening();
@@ -560,6 +563,7 @@ export default function SesionPractica() {
     audioRef.current?.pause();
     // El controlador invalida el intento anterior y su temporizador antes de volver a hablar.
     speechRef.current?.play(questionRef.current, voiceRef.current, {
+      lang: langRef.current,
       fallbackMs: fallbackDelayFor(questionRef.current),
       onEnd: () => audioRef.current?.resume(),
       onError: (reason) => {

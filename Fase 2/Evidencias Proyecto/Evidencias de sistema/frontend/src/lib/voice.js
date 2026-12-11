@@ -14,7 +14,7 @@ const KEY = 'voxready_voice';
 // Puntaje de "naturalidad" de una voz: mayor = más humana
 function scoreVoice(voice) {
   const name = voice.name.toLowerCase();
-  const lang = voice.lang.toLowerCase();
+  const lang = voice.lang.toLowerCase().replace('_', '-');
   let score = 0;
 
   if (/natural|neural|online/.test(name)) score += 100; // voces neuronales (Edge)
@@ -24,17 +24,29 @@ function scoreVoice(voice) {
   if (lang === 'es-cl') score += 30; // acento chileno primero
   else if (/^es-(419|mx|ar|co|pe|us)$/.test(lang)) score += 20; // luego Latinoamérica
   else if (lang === 'es-es') score += 10;
+  else if (lang === 'en-us') score += 30; // inglés: Estados Unidos primero
+  else if (/^en-(gb|ca|au|ie|nz)$/.test(lang)) score += 20;
 
   if (/sabina|helena|laura|pablo/.test(name) && !/natural|online/.test(name)) score -= 20; // voces antiguas de Windows
   return score;
 }
 
-export function getSpanishVoices() {
+// Idioma de la práctica ('es' | 'en') → prefijo de las voces y etiqueta BCP-47 por defecto.
+const baseLang = (lang) => (String(lang || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+export const speechLangFor = (lang) => (baseLang(lang) === 'en' ? 'en-US' : 'es-CL');
+
+// Voces del navegador para un idioma, de la más natural a la menos.
+export function getVoicesFor(lang = 'es') {
   if (typeof window === 'undefined' || !window.speechSynthesis) return [];
+  const prefix = baseLang(lang);
   return window.speechSynthesis
     .getVoices()
-    .filter((v) => v.lang.toLowerCase().startsWith('es'))
+    .filter((v) => v.lang.toLowerCase().startsWith(prefix))
     .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+}
+
+export function getSpanishVoices() {
+  return getVoicesFor('es');
 }
 
 export function isNaturalVoice(voice) {
@@ -46,16 +58,18 @@ export function voiceLabel(voice) {
   const clean = voice.name
     .replace(/^Microsoft\s+/i, '')
     .replace(/\s*Online\s*\(Natural\)/i, '')
-    .replace(/\s*-\s*Spanish\s*\(([^)]+)\)/i, ' · $1');
+    .replace(/\s*-\s*(?:Spanish|English)\s*\(([^)]+)\)/i, ' · $1');
   return isNaturalVoice(voice) ? `${clean} (natural)` : clean;
 }
 
-// Hook: lista de voces en español + voz elegida (persistida)
-export function useInterviewerVoice() {
-  const [voices, setVoices] = useState(getSpanishVoices);
+// Hook: voces del idioma de la práctica + voz elegida (persistida por idioma)
+export function useInterviewerVoice(lang = 'es') {
+  const code = baseLang(lang);
+  const storageKey = code === 'es' ? KEY : `${KEY}_${code}`;
+  const [voices, setVoices] = useState(() => getVoicesFor(code));
   const [voiceURI, setVoiceURIState] = useState(() => {
     try {
-      return localStorage.getItem(KEY) || '';
+      return localStorage.getItem(storageKey) || '';
     } catch {
       return '';
     }
@@ -64,16 +78,21 @@ export function useInterviewerVoice() {
   useEffect(() => {
     if (!window.speechSynthesis) return;
     // Las voces se cargan de forma asíncrona en la mayoría de navegadores
-    const update = () => setVoices(getSpanishVoices());
+    const update = () => setVoices(getVoicesFor(code));
     update();
+    try {
+      setVoiceURIState(localStorage.getItem(storageKey) || '');
+    } catch {
+      /* almacenamiento no disponible */
+    }
     window.speechSynthesis.addEventListener('voiceschanged', update);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', update);
-  }, []);
+  }, [code, storageKey]);
 
   const setVoiceURI = (uri) => {
     setVoiceURIState(uri);
     try {
-      localStorage.setItem(KEY, uri);
+      localStorage.setItem(storageKey, uri);
     } catch {
       /* almacenamiento no disponible */
     }
@@ -115,7 +134,7 @@ export function stopSpeaking() {
 // `onEnd` sólo se llama si la reproducción TERMINA normalmente; `onError` recibe el motivo
 // técnico ('not-allowed', 'interrupted', 'synthesis-failed'…). Sin `onError`, se mantiene
 // el comportamiento anterior (onEnd también en error) para no romper otros llamadores.
-export function speak(text, voice, { onStart, onEnd, onError } = {}) {
+export function speak(text, voice, { onStart, onEnd, onError, lang } = {}) {
   if (!window.speechSynthesis) {
     (onError || onEnd)?.('unavailable'); // no se finge que se reprodujo
     return null;
@@ -126,7 +145,8 @@ export function speak(text, voice, { onStart, onEnd, onError } = {}) {
     utterance.voice = voice;
     utterance.lang = voice.lang;
   } else {
-    utterance.lang = 'es-CL';
+    // Sin voz del idioma instalada: al menos se pide el idioma correcto al navegador.
+    utterance.lang = speechLangFor(lang);
   }
   // Velocidad del entrevistador (1 = normal). Las voces básicas suenan mejor algo más lentas que las naturales
   utterance.rate = voice && isNaturalVoice(voice) ? 1.3 : 1.2;

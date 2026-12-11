@@ -72,9 +72,10 @@ function configTests() {
   // R4 (Etapa 2): EXTREMA ya no pide suponer mala fe. Se comprueba la exigencia real y que la
   // instrucción retirada ("peor interpretación") no vuelva al prompt.
   ok(
-    extreme.includes('muy exigente') &&
+    extreme.includes('implacable') &&
       extreme.includes('REPREGUNTA') &&
-      extreme.includes('respuestas inequívocas') &&
+      extreme.includes('concreta y verificable') &&
+      extreme.includes('sin acusaciones sin base') &&
       !extreme.includes('peor interpretación') &&
       !/Eres hostil/.test(extreme),
     '8. Presión extrema: la repregunta exige una respuesta inequívoca, sin suponer mala fe',

@@ -36,7 +36,7 @@ export function createSpeechController({
 
   return {
     // Devuelve el identificador del intento (útil en pruebas).
-    play(text, voice, { onEnd, onError, fallbackMs } = {}) {
+    play(text, voice, { onEnd, onError, fallbackMs, lang } = {}) {
       attempt += 1;
       const token = attempt;
       settled = false;
@@ -45,6 +45,7 @@ export function createSpeechController({
       const handlers = { onEnd, onError };
 
       const utterance = speak(text, voice, {
+        lang,
         onEnd: () => finish(token, 'ok', null, handlers),
         onError: (reason) => finish(token, 'error', reason, handlers),
       });

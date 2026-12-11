@@ -6,11 +6,11 @@ const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || 
 
 export const speechRecognitionSupported = Boolean(Recognition);
 
-export function createRecognizer({ onUpdate, onError } = {}) {
+export function createRecognizer({ onUpdate, onError, lang = 'es' } = {}) {
   if (!Recognition) return null;
 
   const rec = new Recognition();
-  rec.lang = 'es-CL';
+  rec.lang = String(lang).toLowerCase().startsWith('en') ? 'en-US' : 'es-CL';
   rec.continuous = true;
   rec.interimResults = true;
 

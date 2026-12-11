@@ -19,7 +19,8 @@ const promptFor = (turn, lang = 'es') => buildSystemPrompt(THEME, CFG, PLAN, tur
 test('B3-1) con foco, la repregunta recibe la regla de prioridad, el aspecto pendiente y el fallback', () => {
   const prompt = promptFor({ kind: 'followup', mainQuestion: MAIN, focus: FOCUS, hasTranscript: true });
   assert.match(prompt, /PRIORIDAD DE ESTE TURNO/, 'la regla del turno esta presente');
-  assert.match(prompt, /la repregunta debe solicitar EXACTAMENTE el aspecto pendiente/);
+  assert.match(prompt, /la repregunta se centra en el aspecto pendiente/);
+  assert.match(prompt, /no repitas ni parafrasees la pregunta principal/);
   assert.match(prompt, new RegExp(`- Aspecto pendiente que debe aclarar: ${FOCUS}`));
   assert.match(prompt, /no permiten formular una pregunta pertinente|no permite formular una pregunta pertinente/);
   assert.match(prompt, /no inventes información/);
